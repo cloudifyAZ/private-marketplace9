@@ -1,0 +1,16 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\public\\uploads",
+    "\\public\\uploads\\banners",
+    "\\src",
+    "\\src\\app",
+    "\\src\\app\\marketplace",
+    "\\src\\app\\profile",
+    "\\src\\components",
+    "\\src\\components\\cart",
+    "\\src\\contexts"
+  ],
+  "SelectedNode": "\\src\\app\\marketplace\\page.tsx",
+  "PreviewInSolutionExplorer": false
+}
