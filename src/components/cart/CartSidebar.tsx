@@ -22,6 +22,23 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { useCart } from '@/contexts/CartContext'
 const ch = typeof window !== 'undefined' ? new BroadcastChannel('counts') : null
+interface PendingOrder {
+    id: string
+    status: string
+    total: number
+    createdAt: string
+    items: Array<{
+        id: string
+        quantity: number
+        price: number
+        product: {
+            id: string
+            name: string
+            price: number
+            imageUrl?: string
+        }
+    }>
+}
 
 interface CartItem {
     id: string
@@ -57,6 +74,7 @@ export function CartSidebar({ children }: CartSidebarProps) {
     const [loading, setLoading] = useState(false)
     const [currentUser, setCurrentUser] = useState<LoggedUser | null>(null)
     const [tempQuantities, setTempQuantities] = useState<Record<string, number>>({})
+    const [pendingOrder, setPendingOrder] = useState<PendingOrder | null>(null)
     const { toast } = useToast()
     const { updateCartCount } = useCart()
 
@@ -64,6 +82,7 @@ export function CartSidebar({ children }: CartSidebarProps) {
         if (isOpen) {
             fetchCartItems()
             fetchUser()
+            fetchPendingOrder()
         }
     }, [isOpen])
 
@@ -109,10 +128,22 @@ export function CartSidebar({ children }: CartSidebarProps) {
                 body: JSON.stringify({ quantity: newQuantity }),
             })
             if (response.ok) {
+                const result = await response.json()
                 await fetchCartItems()
                 updateCartCount()
+
+                // If pending order was updated, refresh it too
+                if (result.pendingOrderUpdated) {
+                    await fetchPendingOrder()
+                    toast({
+                        title: "Gözləyən sifariş yeniləndi",
+                        description: "Sifarişiniz admin panelində yeniləndi"
+                    })
+                } else {
+                    toast({ title: "Səbət yeniləndi", description: "Məhsul miqdarı dəyişdirildi" })
+                }
+
                 ch?.postMessage('refresh-counts')
-                toast({ title: "Səbət yeniləndi", description: "Məhsul miqdarı dəyişdirildi" })
             }
         } catch (error) {
             console.error('Error updating cart item:', error)
@@ -126,6 +157,7 @@ export function CartSidebar({ children }: CartSidebarProps) {
             })
             if (response.ok) {
                 await fetchCartItems()
+                await fetchPendingOrder() // Refresh pending order too
                 updateCartCount()
                 ch?.postMessage('refresh-counts')
                 toast({ title: "Məhsul silindi", description: "Məhsul səbətdən silindi" })
@@ -151,22 +183,82 @@ export function CartSidebar({ children }: CartSidebarProps) {
         return cartItems.reduce((total, item) => total + item.quantity, 0)
     }
 
-    const handleCheckout = () => {
+    const fetchPendingOrder = async () => {
+        try {
+            const response = await fetch('/api/orders?status=PENDING')
+            if (response.ok) {
+                const orders = await response.json()
+                const userPendingOrder = orders.find((order: any) => order.status === 'PENDING')
+                setPendingOrder(userPendingOrder || null)
+            }
+        } catch (error) {
+            console.error('Error fetching pending order:', error)
+        }
+    }
+
+    const handleInternalOrder = async () => {
+        const confirmed = window.confirm(
+            "Daxili sifariş yaratmağa əminsinizmi? Sifariş admin tərəfindən təsdiqlənənə qədər gözləyəcək."
+        )
+        if (!confirmed) return
+        try {
+            const response = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderType: 'INTERNAL' })
+            })
+            if (response.ok) {
+                const order = await response.json()
+                setPendingOrder(order)
+                await fetchCartItems()
+                updateCartCount()
+                ch?.postMessage('refresh-counts')
+                toast({
+                    title: "Sifariş yaradıldı",
+                    description: "Sifarişiniz admin tərəfindən baxılmaq üçün göndərildi"
+                })
+            } else {
+                const error = await response.json()
+                toast({
+                    title: "Xəta",
+                    description: error.error || "Sifariş yaradarkən xəta baş verdi",
+                    variant: "destructive"
+                })
+            }
+        } catch (error) {
+            console.error('Error creating internal order:', error)
+            toast({
+                title: "Xəta",
+                description: "Sifariş yaradarkən xəta baş verdi",
+                variant: "destructive"
+            })
+        }
+    }
+
+    // Update your handleCheckout function to create WhatsApp order in database
+    const handleCheckout = async () => {
         const confirmed = window.confirm(
             "Sifarişi tamamlamağa əminsinizmi? Sifariş tamamlandıqda səbət boşaldılacaq!"
         )
         if (!confirmed) return
-    
+        // First create the WhatsApp order in database
+        try {
+            await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderType: 'WHATSAPP' })
+            })
+        } catch (error) {
+            console.error('Error creating WhatsApp order record:', error)
+        }
+        // Then proceed with existing WhatsApp logic
         const total = getTotalPrice().toFixed(2)
         const orderDate = new Date().toLocaleString('az-AZ', { hour12: false })
-    
         const fullName =
             (currentUser?.name && currentUser.name.trim().length > 0)
                 ? currentUser.name
                 : (currentUser?.username || 'İstifadəçi')
-    
         const phone = currentUser?.phoneNumbers?.[0]?.number || '-'
-    
         const lines: string[] = []
         lines.push(`*Salam hərvaxtınız xeyir, mən bu məhsulları sifariş etmək istəyirəm:*`)
         lines.push('')
@@ -184,12 +276,9 @@ export function CartSidebar({ children }: CartSidebarProps) {
         })
         lines.push('')
         lines.push(`Cəmi: ${getTotalPrice().toFixed(2)}₼`)
-    
         const whatsappText = encodeURIComponent(lines.join('\n'))
-    
         const baseUrl = 'https://wa.me/994512011125'
         const url = `${baseUrl}?text=${whatsappText}`
-    
         clearCart()
         window.open(url, '_blank')
     }
@@ -206,6 +295,44 @@ export function CartSidebar({ children }: CartSidebarProps) {
             ch?.postMessage('refresh-counts')
         } catch (error) {
             console.error('Error clearing cart:', error)
+        }
+    }
+
+    const handleAddToCart = async (productId: string, quantity: number = 1) => {
+        try {
+            const response = await fetch('/api/cart/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productId, quantity })
+            })
+            if (response.ok) {
+                const result = await response.json()
+
+                if (result.addedToPendingOrder) {
+                    // Item was added to pending order, refresh pending order data
+                    await fetchPendingOrder()
+                    toast({
+                        title: "Gözləyən sifarişə əlavə edildi",
+                        description: "Məhsul mövcud gözləyən sifarişinizə əlavə edildi"
+                    })
+                } else {
+                    // Item was added to cart normally
+                    await fetchCartItems()
+                    updateCartCount()
+                    ch?.postMessage('refresh-counts')
+                    toast({
+                        title: "Səbətə əlavə edildi",
+                        description: "Məhsul səbətə əlavə edildi"
+                    })
+                }
+            }
+        } catch (error) {
+            console.error('Error adding to cart:', error)
+            toast({
+                title: "Xəta",
+                description: "Məhsulu əlavə edərkən xəta baş verdi",
+                variant: "destructive"
+            })
         }
     }
 
@@ -434,7 +561,26 @@ export function CartSidebar({ children }: CartSidebarProps) {
                     )}
                 </div>
                 
-                {cartItems.length > 0 && (
+                {pendingOrder ? (
+                    // Show pending order status
+                    <div className="flex-shrink-0 border-t pt-4 space-y-4 bg-yellow-50 px-4 pb-4">
+                        <div className="text-center">
+                            <div className="text-lg font-semibold text-yellow-800 mb-2">
+                                Gözləyən Sifariş
+                            </div>
+                            <div className="text-sm text-yellow-700 mb-2">
+                                Sifarişiniz admin tərəfindən baxılır
+                            </div>
+                            <div className="text-xl font-bold text-yellow-900">
+                                {pendingOrder.total.toFixed(2)}₼
+                            </div>
+                            <div className="text-xs text-yellow-600 mt-1">
+                                {new Date(pendingOrder.createdAt).toLocaleString('az-AZ')}
+                            </div>
+                        </div>
+                    </div>
+                ) : cartItems.length > 0 ? (
+                    // Show checkout buttons
                     <div className="flex-shrink-0 border-t pt-4 space-y-4 bg-white px-4 pb-4">
                         <div className="flex justify-between items-center py-2">
                             <div className="text-sm text-gray-600">Cəmi</div>
@@ -442,17 +588,29 @@ export function CartSidebar({ children }: CartSidebarProps) {
                                 {getTotalPrice().toFixed(2)}₼
                             </div>
                         </div>
-                        
-                        <Button
-                            onClick={handleCheckout}
-                            className="w-full h-12 text-sm sm:text-base rounded-md"
-                            size="lg"
-                        >
-                            <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
-                            <span className="truncate">WhatsApp ilə Sifariş Ver</span>
-                        </Button>
+
+                        <div className="space-y-2">
+                            <Button
+                                onClick={handleInternalOrder}
+                                className="w-full h-12 text-sm sm:text-base rounded-md bg-blue-600 hover:bg-blue-700"
+                                size="lg"
+                            >
+                                <Package className="h-4 w-4 mr-2 flex-shrink-0" />
+                                <span className="truncate">Daxili Sifariş Ver</span>
+                            </Button>
+
+                            <Button
+                                onClick={handleCheckout}
+                                variant="outline"
+                                className="w-full h-12 text-sm sm:text-base rounded-md"
+                                size="lg"
+                            >
+                                <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
+                                <span className="truncate">WhatsApp ilə Sifariş Ver</span>
+                            </Button>
+                        </div>
                     </div>
-                )}
+                ) : null}
             </SheetContent>
         </Sheet>
     )

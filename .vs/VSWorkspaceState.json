@@ -1,16 +1,16 @@
 {
   "ExpandedNodes": [
     "",
-    "\\public\\uploads",
-    "\\public\\uploads\\banners",
     "\\src",
     "\\src\\app",
+    "\\src\\app\\administrator",
+    "\\src\\app\\administrator\\orders",
+    "\\src\\app\\administrator\\pending-orders",
+    "\\src\\app\\api\\admin\\orders",
     "\\src\\app\\marketplace",
-    "\\src\\app\\profile",
-    "\\src\\components",
-    "\\src\\components\\cart",
-    "\\src\\contexts"
+    "\\src\\app\\marketplace\\product",
+    "\\src\\app\\marketplace\\product\\[id]"
   ],
-  "SelectedNode": "\\src\\app\\marketplace\\page.tsx",
+  "SelectedNode": "\\src\\app\\marketplace\\orders\\page.tsx",
   "PreviewInSolutionExplorer": false
 }

@@ -54,6 +54,8 @@ import {
     Search,
     LogOut,
     User,
+    Clock,
+    PackageOpen,
     LayoutDashboard,
     Package,
     FolderTree,
@@ -146,6 +148,8 @@ function AdminUsersContent() {
     // Navigation items
     const navigationItems = [
         { href: '/administrator', label: 'İdarə paneli', icon: LayoutDashboard },
+        { href: '/administrator/pending-orders', label: 'Gözləyən Sifarişlər', icon: Clock },
+        { href: '/administrator/orders', label: 'Bütün Sifarişlər', icon: PackageOpen },
         { href: '/administrator/products', label: 'Məhsullar', icon: Package },
         { href: '/administrator/categories', label: 'Kateqoriyalar', icon: FolderTree },
         { href: '/administrator/banners', label: 'Bannerlər', icon: ImageIcon },

@@ -43,6 +43,9 @@ import {
     ChevronsLeft,
     ChevronsRight,
     Filter,
+    PackageOpen,
+    Info,
+    Target,
     SortAsc,
     SortDesc,
     DollarSign,
@@ -146,8 +149,9 @@ function MarketplaceContent() {
     // Navigation items
     const navigationItems = [
         { href: '/marketplace', label: 'Məhsullar', icon: ShoppingCart },
-        { href: '/marketplace/about', label: 'Haqqımızda', icon: User },
-        { href: '/marketplace/contact', label: 'Əlaqə', icon: Settings },
+        { href: '/marketplace/orders', label: 'Sifarişlərim', icon: PackageOpen },
+        { href: '/marketplace/about', label: 'Haqqımızda', icon: Info },
+        { href: '/marketplace/contact', label: 'Əlaqə', icon: Target },
     ]
     // Predefined price ranges
     const priceRanges = [

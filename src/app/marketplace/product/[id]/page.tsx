@@ -26,6 +26,8 @@ import {
     Search,
     Menu,
     X,
+    PackageOpen,
+    Target,
     ArrowLeft,
     Video,
     Play,
@@ -116,9 +118,10 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
 
     // Navigation items
     const navigationItems = [
-        { href: '/marketplace', label: 'Məhsullar', icon: Package },
+        { href: '/marketplace', label: 'Məhsullar', icon: ShoppingCart },
+        { href: '/marketplace/orders', label: 'Sifarişlərim', icon: PackageOpen },
         { href: '/marketplace/about', label: 'Haqqımızda', icon: Info },
-        { href: '/marketplace/contact', label: 'Əlaqə', icon: MessageSquare },
+        { href: '/marketplace/contact', label: 'Əlaqə', icon: Target },
     ]
 
     useEffect(() => {

@@ -17,20 +17,21 @@ datasource db {
 // User model for authentication and user management
 model User {
   id        String   @id @default(cuid())
-  username  String   @unique // Login ID
-  password  String   // Hashed password
-  name      String?  // Optional display name
-  email     String?  // Optional email
-  role      UserRole @default(USER) // USER or ADMIN
+  username  String   @unique
+  password  String
+  name      String?
+  email     String?
+  role      UserRole @default(USER)
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
-  phoneNumbers PhoneNumber[]
-  orders      Order[]
-  wishlist    WishlistItem[]
-  cartItems   CartItem[]
+  phoneNumbers     PhoneNumber[]
+  orders          Order[]
+  approvedOrders  Order[]       @relation("OrderApprovals") // ADD THIS
+  wishlist        WishlistItem[]
+  cartItems       CartItem[]
 
   @@map("users")
 }
@@ -144,16 +145,22 @@ model Order {
   id        String      @id @default(cuid())
   userId    String
   status    OrderStatus @default(PENDING)
+  orderType OrderType   @default(INTERNAL) // ADD THIS LINE
   total     Float
+  
+  approvedById   String?   // Admin who approved the order
+  approvedAt     DateTime? // When it was approved
+
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
   // Relations
-  user   User        @relation(fields: [userId], references: [id])
-  items  OrderItem[]
-
+  user        User        @relation(fields: [userId], references: [id])
+  approvedBy  User?       @relation("OrderApprovals", fields: [approvedById], references: [id])
+  items       OrderItem[]
   @@map("orders")
 }
+
 
 // Order items for individual products in orders
 model OrderItem {
@@ -209,9 +216,16 @@ enum UserRole {
   ADMIN
 }
 
+// ADD THIS NEW ENUM
+enum OrderType {
+  INTERNAL
+  WHATSAPP
+}
+
+// UPDATE THE EXISTING ENUM
 enum OrderStatus {
   PENDING
-  PROCESSING
+  ACCEPTED  // Changed from PROCESSING
   SHIPPED
   DELIVERED
   CANCELLED

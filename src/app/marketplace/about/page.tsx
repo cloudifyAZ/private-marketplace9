@@ -22,6 +22,7 @@ import {
     UserCog,
     LogOut,
     Search,
+    PackageOpen,
     Menu,
     X,
     ArrowLeft,
@@ -48,6 +49,7 @@ export default function AboutPage() {
     // Navigation items
     const navigationItems = [
         { href: '/marketplace', label: 'Məhsullar', icon: ShoppingCart },
+        { href: '/marketplace/orders', label: 'Sifarişlərim', icon: PackageOpen },
         { href: '/marketplace/about', label: 'Haqqımızda', icon: Info },
         { href: '/marketplace/contact', label: 'Əlaqə', icon: Target },
     ]

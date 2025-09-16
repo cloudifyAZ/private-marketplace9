@@ -22,10 +22,13 @@ import {
     ShoppingCart,
     Heart,
     User,
+    PackageOpen,
+    Info,
     UserCog,
     LogOut,
     Search,
     Menu,
+    Target,
     X,
     ArrowLeft,
     Mail,
@@ -60,8 +63,9 @@ export default function ContactPage() {
     // Navigation items
     const navigationItems = [
         { href: '/marketplace', label: 'Məhsullar', icon: ShoppingCart },
-        { href: '/marketplace/about', label: 'Haqqımızda', icon: User },
-        { href: '/marketplace/contact', label: 'Əlaqə', icon: MessageSquare },
+        { href: '/marketplace/orders', label: 'Sifarişlərim', icon: PackageOpen },
+        { href: '/marketplace/about', label: 'Haqqımızda', icon: Info },
+        { href: '/marketplace/contact', label: 'Əlaqə', icon: Target },
     ]
 
     useEffect(() => {
