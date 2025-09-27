@@ -602,7 +602,7 @@ export function CartSidebar({ children }: CartSidebarProps) {
                             <Button
                                 onClick={handleCheckout}
                                 variant="outline"
-                                className="w-full h-12 text-sm sm:text-base rounded-md"
+                                className="w-full h-12 text-sm sm:text-base rounded-md bg-green-500 hover:bg-green-700 text-white hover:text-white"
                                 size="lg"
                             >
                                 <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />

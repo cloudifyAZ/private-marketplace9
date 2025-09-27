@@ -166,18 +166,18 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        // Check if user is admin
         const user = await requireAdmin(request)
         if (user instanceof NextResponse) {
             return user
         }
-        // Await the params Promise
-        const { id } = await params
-        // Check if product exists
-        const existingProduct = await db.product.findUnique({
-            where: { id }
-        })
 
+        const { id } = await params
+
+        // Ensure product exists
+        const existingProduct = await db.product.findUnique({
+            where: { id },
+            select: { id: true, imageUrl: true }
+        })
         if (!existingProduct) {
             return NextResponse.json(
                 { error: 'Məhsul tapılmadı' },
@@ -185,10 +185,46 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
             )
         }
 
-        // Delete product
-        await db.product.delete({
-            where: { id }
+        // Gather image urls before deleting DB rows
+        const images = await db.productImage.findMany({
+            where: { productId: id },
+            select: { url: true }
         })
+        const urlsToDelete = [
+            ...images.map(i => i.url),
+            ...(existingProduct.imageUrl ? [existingProduct.imageUrl] : [])
+        ]
+
+        // Delete dependents and product atomically
+        await db.$transaction([
+            db.orderItem.deleteMany({ where: { productId: id } }),
+            db.wishlistItem.deleteMany({ where: { productId: id } }),
+            db.cartItem.deleteMany({ where: { productId: id } }),
+            db.productImage.deleteMany({ where: { productId: id } }),
+            db.product.delete({ where: { id } })
+        ])
+
+        // Best-effort filesystem cleanup (non-fatal if it fails)
+        try {
+            const path = require('path')
+            const fs = require('fs')
+            const publicDir = path.join(process.cwd(), 'public')
+
+            for (const url of urlsToDelete) {
+                // Only delete local uploaded files
+                if (!url || !url.startsWith('/uploads/')) continue
+                const absPath = path.join(publicDir, url.replace(/^\//, ''))
+                try {
+                    if (fs.existsSync(absPath)) {
+                        fs.unlinkSync(absPath)
+                    }
+                } catch (e) {
+                    console.warn('Failed to delete file:', absPath, e)
+                }
+            }
+        } catch (e) {
+            console.warn('Filesystem cleanup failed:', e)
+        }
 
         return NextResponse.json({ message: 'Məhsul silindi' })
     } catch (error) {

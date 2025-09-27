@@ -131,7 +131,7 @@ function MarketplaceContent() {
     const [searchTerm, setSearchTerm] = useState('')
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const [currentPage, setCurrentPage] = useState(1)
-    const [productsPerPage] = useState(32)
+    const [productsPerPage] = useState(20)
     // Filter states
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
     const [inStockOnly, setInStockOnly] = useState(false)
@@ -1133,7 +1133,7 @@ function MarketplaceContent() {
                                                     variant={product.inStock ? "default" : "secondary"}
                                                     className="text-xs px-2 py-0.5 bg-black/90 backdrop-blur-sm text-white"
                                                 >
-                                                    {product.inStock ? 'Stokda var' : 'Stokda yoxdur'}
+                                                    {product.inStock ? 'Stokda var' : 'Bitib'}
                                                 </Badge>
                                             </div>
 

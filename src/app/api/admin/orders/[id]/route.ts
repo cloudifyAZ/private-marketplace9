@@ -13,7 +13,29 @@ export async function PUT(
     }
 
     const { id } = await context.params
-    const { status } = await request.json()
+    const { status, cancellationReason } = await request.json()
+
+    // Validate status
+    const allowedStatuses = ['ACCEPTED', 'CANCELLED']
+    if (!allowedStatuses.includes(status)) {
+      return NextResponse.json(
+        { error: 'Yalnız QƏBUL EDİLDİ və ya LƏĞV EDİLDİ statusları mümkündür' },
+        { status: 400 }
+      )
+    }
+
+    // Check if order exists and is in PENDING status
+    const existingOrder = await db.order.findUnique({
+      where: { id },
+      select: { status: true }
+    })
+
+    if (!existingOrder || existingOrder.status !== 'PENDING') {
+      return NextResponse.json(
+        { error: 'Yalnız GÖZLƏYƏN statuslu sifarişlər yenilənə bilər' },
+        { status: 400 }
+      )
+    }
 
     // Prepare update data
     const updateData: any = { status }
@@ -22,6 +44,15 @@ export async function PUT(
     if (status === 'ACCEPTED') {
       updateData.approvedById = admin.id
       updateData.approvedAt = new Date()
+    }
+
+    // If status is being changed to CANCELLED, record cancellation info
+    if (status === 'CANCELLED') {
+      updateData.cancelledById = admin.id
+      updateData.cancelledAt = new Date()
+      if (cancellationReason) {
+        updateData.cancellationReason = cancellationReason
+      }
     }
 
     const order = await db.order.update({
@@ -36,7 +67,14 @@ export async function PUT(
             phoneNumbers: true
           }
         },
-        approvedBy: {  // ADD THIS
+        approvedBy: {
+          select: {
+            id: true,
+            username: true,
+            name: true
+          }
+        },
+        cancelledBy: {
           select: {
             id: true,
             username: true,

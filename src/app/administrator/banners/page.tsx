@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { AdminProtection } from '@/components/AdminProtection'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -24,6 +25,7 @@ import {
     Clock,
     PackageOpen,
     User,
+    Users,
     LogOut,
     LayoutDashboard,
     Package,
@@ -245,26 +247,105 @@ function AdminBannersContent() {
             <header className="bg-white shadow-sm border-b relative z-50">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between items-center h-16">
-                        {/* Logo */}
+                        {/* Logo and Private Admin text */}
                         <div className="flex items-center">
                             <h1 className="text-2xl font-bold text-gray-900">Private Admin</h1>
                         </div>
-                        {/* Desktop Navigation */}
+
+                        {/* Desktop Navigation - Grouped as requested */}
                         <nav className="hidden lg:flex space-x-8">
-                            {navigationItems.map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={`font-medium transition-colors duration-200 ${item.href === '/administrator/banners'
-                                        ? 'text-blue-600 hover:text-blue-700'
-                                        : 'text-gray-900 hover:text-blue-600'
-                                        }`}
-                                >
-                                    {item.label}
-                                </Link>
-                            ))}
+                            {/* İdarəetmə dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        İdarəetmə
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator">
+                                            <LayoutDashboard className="h-4 w-4 mr-2" />
+                                            İdarə paneli
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/products">
+                                            <Package className="h-4 w-4 mr-2" />
+                                            Məhsullar
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/categories">
+                                            <FolderTree className="h-4 w-4 mr-2" />
+                                            Kateqoriyalar
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/banners">
+                                            <ImageIcon className="h-4 w-4 mr-2" />
+                                            Bannerlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Sifarişlər dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        Sifarişlər
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/pending-orders">
+                                            <Clock className="h-4 w-4 mr-2" />
+                                            Gözləyən sifarişlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/orders">
+                                            <PackageOpen className="h-4 w-4 mr-2" />
+                                            Bütün sifarişlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* İstifadəçilər dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        İstifadəçilər
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/users">
+                                            <Users className="h-4 w-4 mr-2" />
+                                            Bütün istifadəçilər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/pending-users">
+                                            <ListTodo className="h-4 w-4 mr-2" />
+                                            Qeydiyyatda gözləyənlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Mağazaya bax link */}
+                            <Link
+                                href="/marketplace"
+                                className="font-medium text-gray-900 hover:text-blue-600 flex items-center"
+                            >
+                                <Store className="h-4 w-4 mr-1" />
+                                Mağazaya bax
+                            </Link>
                         </nav>
-                        {/* Right side */}
+
+                        {/* Right side - Profile button */}
                         <div className="flex items-center space-x-4">
                             {/* Profile dropdown */}
                             <DropdownMenu>
@@ -290,6 +371,7 @@ function AdminBannersContent() {
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
+
                             {/* Mobile menu button */}
                             <Button
                                 variant="ghost"
@@ -308,23 +390,28 @@ function AdminBannersContent() {
                         </div>
                     </div>
                 </div>
-                {/* Mobile Navigation Menu */}
+
+                {/* Mobile Navigation Menu - Updated to match the new structure */}
                 <div className={`lg:hidden transition-all duration-300 ease-in-out ${mobileMenuOpen
-                    ? 'max-h-screen opacity-100 visible'
-                    : 'max-h-0 opacity-0 invisible overflow-hidden'
+                        ? 'max-h-screen opacity-100 visible'
+                        : 'max-h-0 opacity-0 invisible overflow-hidden'
                     }`}>
                     <div className="px-4 py-4 space-y-2 bg-white border-t border-gray-100 shadow-lg">
-                        {navigationItems.map((item, index) => {
+                        {/* Mobile menu items organized by category */}
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">İdarəetmə</div>
+                        {[
+                            { href: '/administrator', label: 'İdarə paneli', icon: LayoutDashboard },
+                            { href: '/administrator/products', label: 'Məhsullar', icon: Package },
+                            { href: '/administrator/categories', label: 'Kateqoriyalar', icon: FolderTree },
+                            { href: '/administrator/banners', label: 'Bannerlər', icon: ImageIcon },
+                        ].map((item, index) => {
                             const IconComponent = item.icon
                             return (
                                 <Link
                                     key={item.href}
                                     href={item.href}
                                     onClick={handleMobileNavClick}
-                                    className={`flex items-center px-4 py-3 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 ${item.href === '/administrator/banners'
-                                        ? 'text-blue-600 bg-blue-50 border border-blue-200'
-                                        : 'text-gray-900 hover:text-blue-600 hover:bg-gray-50'
-                                        }`}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
                                     style={{
                                         animationDelay: `${index * 50}ms`,
                                         animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
@@ -335,6 +422,63 @@ function AdminBannersContent() {
                                 </Link>
                             )
                         })}
+
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">Sifarişlər</div>
+                        {[
+                            { href: '/administrator/pending-orders', label: 'Gözləyən sifarişlər', icon: Clock },
+                            { href: '/administrator/orders', label: 'Bütün sifarişlər', icon: PackageOpen },
+                        ].map((item, index) => {
+                            const IconComponent = item.icon
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={handleMobileNavClick}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
+                                    style={{
+                                        animationDelay: `${index * 50}ms`,
+                                        animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
+                                    }}
+                                >
+                                    <IconComponent className="h-5 w-5 mr-3" />
+                                    {item.label}
+                                </Link>
+                            )
+                        })}
+
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">İstifadəçilər</div>
+                        {[
+                            { href: '/administrator/users', label: 'Bütün istifadəçilər', icon: Users },
+                            { href: '/administrator/pending-users', label: 'Qeydiyyatda gözləyənlər', icon: ListTodo },
+                        ].map((item, index) => {
+                            const IconComponent = item.icon
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={handleMobileNavClick}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
+                                    style={{
+                                        animationDelay: `${index * 50}ms`,
+                                        animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
+                                    }}
+                                >
+                                    <IconComponent className="h-5 w-5 mr-3" />
+                                    {item.label}
+                                </Link>
+                            )
+                        })}
+
+                        <div className="border-t border-gray-200 my-2"></div>
+
+                        <Link
+                            href="/marketplace"
+                            onClick={handleMobileNavClick}
+                            className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50"
+                        >
+                            <Store className="h-5 w-5 mr-3" />
+                            Mağazaya bax
+                        </Link>
                     </div>
                 </div>
             </header>
@@ -580,13 +724,14 @@ function AdminBannersContent() {
                     }
                 }
             `}</style>
-        </div>
+            </div>
     )
 }
 
 // Main component wrapped with Suspense
 export default function AdminBanners() {
     return (
+        <AdminProtection>
         <Suspense fallback={
             <div className="min-h-screen flex items-center justify-center">
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
@@ -594,5 +739,6 @@ export default function AdminBanners() {
         }>
             <AdminBannersContent />
         </Suspense>
+        </AdminProtection>
     )
 }

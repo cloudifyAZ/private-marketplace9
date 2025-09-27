@@ -1,11 +1,13 @@
 ﻿'use client'
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useState, Suspense, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { AdminProtection } from '@/components/AdminProtection'
+
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -17,6 +19,7 @@ import {
     XCircle,
     Clock,
     User,
+    Users,
     Phone,
     Package,
     ArrowLeft,
@@ -30,6 +33,7 @@ import {
     Store,
     ImageIcon
 } from 'lucide-react'
+import { CancellationDialog } from '@/components/ui/cancellation-dialog'
 
 interface Order {
     id: string
@@ -68,6 +72,11 @@ function PendingOrdersContent() {
     const [loading, setLoading] = useState(true)
     const [processingId, setProcessingId] = useState<string | null>(null)
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+    const [showCancelDialog, setShowCancelDialog] = useState(false)
+    const [selectedOrderForCancel, setSelectedOrderForCancel] = useState<string | null>(null)
+    const [newOrderNotification, setNewOrderNotification] = useState(false)
+    const [lastOrderIds, setLastOrderIds] = useState<string[]>([])
+    const audioRef = useRef<HTMLAudioElement | null>(null)
     const router = useRouter()
 
     // Navigation items
@@ -85,8 +94,86 @@ function PendingOrdersContent() {
 
     useEffect(() => {
         fetchUser()
-        fetchPendingOrders()
+        // Initialize audio
+        audioRef.current = new Audio('/sounds/notification.mp3')
+
+        // Handle audio autoplay restrictions
+        const unlockAudio = () => {
+            if (audioRef.current) {
+                audioRef.current.play().then(() => {
+                    audioRef.current?.pause()
+                    audioRef.current!.currentTime = 0
+                }).catch(e => console.log('Audio unlock failed:', e))
+            }
+            document.removeEventListener('click', unlockAudio)
+        }
+
+        document.addEventListener('click', unlockAudio)
     }, [])
+
+    useEffect(() => {
+        if (orders.length > 0) {
+            setLastOrderIds(orders.map(order => order.id))
+        }
+    }, [orders])
+
+    useEffect(() => {
+        let eventSource: EventSource | null = null
+
+        const connectSSE = () => {
+            eventSource = new EventSource('/api/admin/orders/updates')
+
+            eventSource.onmessage = (event) => {
+                try {
+                    const updatedOrders = JSON.parse(event.data)
+                    setOrders(updatedOrders)
+                    setLoading(false)
+
+                    // Extract current order IDs
+                    const currentOrderIds = updatedOrders.map((order: Order) => order.id)
+
+                    // Check if there are new orders
+                    const newOrders = currentOrderIds.filter(id => !lastOrderIds.includes(id))
+
+                    if (newOrders.length > 0) {
+                        // Play notification sound
+                        if (audioRef.current) {
+                            audioRef.current.play().catch(e => console.error('Error playing sound:', e))
+                        }
+
+                        // Show visual notification
+                        setNewOrderNotification(true)
+
+                        // Hide notification after 3 seconds
+                        setTimeout(() => setNewOrderNotification(false), 3000)
+                    }
+
+                    // Update the lastOrderIds
+                    setLastOrderIds(currentOrderIds)
+                } catch (error) {
+                    console.error('Error parsing SSE data:', error)
+                }
+            }
+
+            eventSource.onerror = () => {
+                console.error('SSE connection error. Reconnecting...')
+                if (eventSource) {
+                    eventSource.close()
+                }
+                // Reconnect after a delay
+                setTimeout(connectSSE, 3000)
+            }
+        }
+
+        connectSSE()
+
+        // Clean up on unmount
+        return () => {
+            if (eventSource) {
+                eventSource.close()
+            }
+        }
+    }, [lastOrderIds])
 
     const fetchUser = async () => {
         try {
@@ -107,31 +194,23 @@ function PendingOrdersContent() {
         }
     }
 
-    const fetchPendingOrders = async () => {
-        try {
-            setLoading(true)
-            const response = await fetch('/api/admin/orders?status=PENDING')
-            if (response.ok) {
-                const data = await response.json()
-                setOrders(data)
-            }
-        } catch (error) {
-            console.error('Error fetching orders:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    const updateOrderStatus = async (orderId: string, status: string) => {
+    const updateOrderStatus = async (orderId: string, status: string, cancellationReason?: string) => {
         try {
             setProcessingId(orderId)
+            const body: any = { status }
+            if (status === 'CANCELLED' && cancellationReason) {
+                body.cancellationReason = cancellationReason
+            }
+
             const response = await fetch(`/api/admin/orders/${orderId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status })
+                body: JSON.stringify(body)
             })
             if (response.ok) {
-                await fetchPendingOrders()
+                // The SSE will update the orders, so we don't need to fetch again
+                setShowCancelDialog(false)
+                setSelectedOrderForCancel(null)
             }
         } catch (error) {
             console.error('Error updating order:', error)
@@ -156,30 +235,116 @@ function PendingOrdersContent() {
 
     return (
         <div className="min-h-screen bg-white">
-            {/* Header - unchanged as requested */}
+            {/* New Order Notification */}
+            {newOrderNotification && (
+                <div className="fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-pulse">
+                    Yeni sifariş gəldi!
+                </div>
+            )}
+
+            {/* Header */}
             <header className="bg-white shadow-sm border-b relative z-50">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between items-center h-16">
-                        {/* Logo */}
+                        {/* Logo and Private Admin text */}
                         <div className="flex items-center">
                             <h1 className="text-2xl font-bold text-gray-900">Private Admin</h1>
                         </div>
-                        {/* Desktop Navigation */}
+
+                        {/* Desktop Navigation - Grouped as requested */}
                         <nav className="hidden lg:flex space-x-8">
-                            {navigationItems.map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={`font-medium transition-colors duration-200 ${item.href === '/administrator/pending-orders'
-                                        ? 'text-blue-600 hover:text-blue-700'
-                                        : 'text-gray-900 hover:text-blue-600'
-                                        }`}
-                                >
-                                    {item.label}
-                                </Link>
-                            ))}
+                            {/* İdarəetmə dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        İdarəetmə
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator">
+                                            <LayoutDashboard className="h-4 w-4 mr-2" />
+                                            İdarə paneli
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/products">
+                                            <Package className="h-4 w-4 mr-2" />
+                                            Məhsullar
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/categories">
+                                            <FolderTree className="h-4 w-4 mr-2" />
+                                            Kateqoriyalar
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/banners">
+                                            <ImageIcon className="h-4 w-4 mr-2" />
+                                            Bannerlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Sifarişlər dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        Sifarişlər
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/pending-orders">
+                                            <Clock className="h-4 w-4 mr-2" />
+                                            Gözləyən sifarişlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/orders">
+                                            <PackageOpen className="h-4 w-4 mr-2" />
+                                            Bütün sifarişlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* İstifadəçilər dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        İstifadəçilər
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/users">
+                                            <Users className="h-4 w-4 mr-2" />
+                                            Bütün istifadəçilər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/pending-users">
+                                            <ListTodo className="h-4 w-4 mr-2" />
+                                            Qeydiyyatda gözləyənlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Mağazaya bax link */}
+                            <Link
+                                href="/marketplace"
+                                className="font-medium text-gray-900 hover:text-blue-600 flex items-center"
+                            >
+                                <Store className="h-4 w-4 mr-1" />
+                                Mağazaya bax
+                            </Link>
                         </nav>
-                        {/* Right side */}
+
+                        {/* Right side - Profile button */}
                         <div className="flex items-center space-x-4">
                             {/* Profile dropdown */}
                             <DropdownMenu>
@@ -205,6 +370,7 @@ function PendingOrdersContent() {
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
+
                             {/* Mobile menu button */}
                             <Button
                                 variant="ghost"
@@ -223,23 +389,28 @@ function PendingOrdersContent() {
                         </div>
                     </div>
                 </div>
-                {/* Mobile Navigation Menu */}
+
+                {/* Mobile Navigation Menu - Updated to match the new structure */}
                 <div className={`lg:hidden transition-all duration-300 ease-in-out ${mobileMenuOpen
                     ? 'max-h-screen opacity-100 visible'
                     : 'max-h-0 opacity-0 invisible overflow-hidden'
                     }`}>
                     <div className="px-4 py-4 space-y-2 bg-white border-t border-gray-100 shadow-lg">
-                        {navigationItems.map((item, index) => {
+                        {/* Mobile menu items organized by category */}
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">İdarəetmə</div>
+                        {[
+                            { href: '/administrator', label: 'İdarə paneli', icon: LayoutDashboard },
+                            { href: '/administrator/products', label: 'Məhsullar', icon: Package },
+                            { href: '/administrator/categories', label: 'Kateqoriyalar', icon: FolderTree },
+                            { href: '/administrator/banners', label: 'Bannerlər', icon: ImageIcon },
+                        ].map((item, index) => {
                             const IconComponent = item.icon
                             return (
                                 <Link
                                     key={item.href}
                                     href={item.href}
                                     onClick={handleMobileNavClick}
-                                    className={`flex items-center px-4 py-3 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 ${item.href === '/administrator/pending-orders'
-                                        ? 'text-blue-600 bg-blue-50 border border-blue-200'
-                                        : 'text-gray-900 hover:text-blue-600 hover:bg-gray-50'
-                                        }`}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
                                     style={{
                                         animationDelay: `${index * 50}ms`,
                                         animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
@@ -250,6 +421,63 @@ function PendingOrdersContent() {
                                 </Link>
                             )
                         })}
+
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">Sifarişlər</div>
+                        {[
+                            { href: '/administrator/pending-orders', label: 'Gözləyən sifarişlər', icon: Clock },
+                            { href: '/administrator/orders', label: 'Bütün sifarişlər', icon: PackageOpen },
+                        ].map((item, index) => {
+                            const IconComponent = item.icon
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={handleMobileNavClick}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
+                                    style={{
+                                        animationDelay: `${index * 50}ms`,
+                                        animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
+                                    }}
+                                >
+                                    <IconComponent className="h-5 w-5 mr-3" />
+                                    {item.label}
+                                </Link>
+                            )
+                        })}
+
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">İstifadəçilər</div>
+                        {[
+                            { href: '/administrator/users', label: 'Bütün istifadəçilər', icon: Users },
+                            { href: '/administrator/pending-users', label: 'Qeydiyyatda gözləyənlər', icon: ListTodo },
+                        ].map((item, index) => {
+                            const IconComponent = item.icon
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={handleMobileNavClick}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
+                                    style={{
+                                        animationDelay: `${index * 50}ms`,
+                                        animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
+                                    }}
+                                >
+                                    <IconComponent className="h-5 w-5 mr-3" />
+                                    {item.label}
+                                </Link>
+                            )
+                        })}
+
+                        <div className="border-t border-gray-200 my-2"></div>
+
+                        <Link
+                            href="/marketplace"
+                            onClick={handleMobileNavClick}
+                            className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50"
+                        >
+                            <Store className="h-5 w-5 mr-3" />
+                            Mağazaya bax
+                        </Link>
                     </div>
                 </div>
             </header>
@@ -313,7 +541,7 @@ function PendingOrdersContent() {
                                         </div>
                                         <div className="text-right space-y-2">
                                             <div className="text-xl font-bold text-gray-900">
-                                               Cəmi: {order.total.toFixed(2)}₼
+                                                Cəmi: {order.total.toFixed(2)}₼
                                             </div>
                                             <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
                                                 <Clock className="h-3 w-3 mr-1" />
@@ -364,7 +592,10 @@ function PendingOrdersContent() {
                                             </Button>
                                             <Button
                                                 variant="destructive"
-                                                onClick={() => updateOrderStatus(order.id, 'CANCELLED')}
+                                                onClick={() => {
+                                                    setSelectedOrderForCancel(order.id)
+                                                    setShowCancelDialog(true)
+                                                }}
                                                 disabled={processingId === order.id}
                                                 className="flex-1"
                                             >
@@ -378,6 +609,15 @@ function PendingOrdersContent() {
                         ))}
                     </div>
                 )}
+
+                {/* Cancellation Dialog */}
+                <CancellationDialog
+                    open={showCancelDialog}
+                    onOpenChange={setShowCancelDialog}
+                    onConfirm={(reason) => updateOrderStatus(selectedOrderForCancel!, 'CANCELLED', reason)}
+                    orderNumber={selectedOrderForCancel ? orders.find(o => o.id === selectedOrderForCancel)?.id.slice(-8) || '' : ''}
+                    isLoading={processingId === selectedOrderForCancel}
+                />
             </main>
             <style jsx>{`
                 @keyframes slideInFromRight {
@@ -397,12 +637,14 @@ function PendingOrdersContent() {
 
 export default function PendingOrders() {
     return (
-        <Suspense fallback={
-            <div className="flex items-center justify-center min-h-screen">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            </div>
-        }>
-            <PendingOrdersContent />
-        </Suspense>
+        <AdminProtection>
+            <Suspense fallback={
+                <div className="flex items-center justify-center min-h-screen">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                </div>
+            }>
+                <PendingOrdersContent />
+            </Suspense>
+        </AdminProtection>
     )
 }

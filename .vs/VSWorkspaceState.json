@@ -4,13 +4,8 @@
     "\\src",
     "\\src\\app",
     "\\src\\app\\administrator",
-    "\\src\\app\\administrator\\orders",
-    "\\src\\app\\administrator\\pending-orders",
-    "\\src\\app\\api\\admin\\orders",
-    "\\src\\app\\marketplace",
-    "\\src\\app\\marketplace\\product",
-    "\\src\\app\\marketplace\\product\\[id]"
+    "\\src\\app\\administrator\\products",
+    "\\src\\app\\marketplace"
   ],
-  "SelectedNode": "\\src\\app\\marketplace\\orders\\page.tsx",
   "PreviewInSolutionExplorer": false
 }

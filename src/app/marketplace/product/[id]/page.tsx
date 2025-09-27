@@ -286,9 +286,10 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
         )
     }
 
-    const allImages = product.imageUrl
-        ? [product.imageUrl, ...(product.images?.map(img => img.url) || [])]
-        : (product.images?.map(img => img.url) || [])
+    const allImages = [
+        ...(product.imageUrl ? [product.imageUrl] : []),
+        ...(product.images?.map(img => img.url) || [])
+    ].filter((url, index, array) => array.indexOf(url) === index) // Remove duplicates
     return (
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
@@ -634,7 +635,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                         </div>
                         {/* Additional product info */}
                         <Card className="border-0 shadow-lg overflow-hidden">
-                            <CardHeader className="bg-gradient-to-r from-gray-50 to-blue-50 border-b">
+                            <CardHeader className="border-b">
                                 <CardTitle className="text-gray-800">Məhsul Məlumatları</CardTitle>
                             </CardHeader>
                             <CardContent className="p-0 divide-y divide-gray-100">

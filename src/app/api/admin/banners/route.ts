@@ -88,14 +88,36 @@ export async function DELETE(request: NextRequest) {
     try {
         const user = await requireAdmin(request)
         if (user instanceof NextResponse) return user
+
         const url = new URL(request.url)
         const id = url.searchParams.get('id')
         if (!id) {
             return NextResponse.json({ error: 'Banner ID tələb olunur' }, { status: 400 })
         }
-        await db.banner.delete({
-            where: { id }
+
+        // Get image path before deletion
+        const existing = await db.banner.findUnique({
+            where: { id },
+            select: { imageUrl: true }
         })
+
+        await db.banner.delete({ where: { id } })
+
+        // Best-effort local file cleanup
+        try {
+            const imageUrl = existing?.imageUrl
+            if (imageUrl && imageUrl.startsWith('/uploads/')) {
+                const path = require('path')
+                const fs = require('fs')
+                const absPath = path.join(process.cwd(), 'public', imageUrl.replace(/^\//, ''))
+                if (fs.existsSync(absPath)) {
+                    fs.unlinkSync(absPath)
+                }
+            }
+        } catch (e) {
+            console.warn('Banner file cleanup failed:', e)
+        }
+
         return NextResponse.json({ message: 'Banner silindi' })
     } catch (error) {
         console.error('Banner delete error:', error)

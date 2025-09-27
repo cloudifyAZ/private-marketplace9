@@ -12,6 +12,15 @@ export async function GET(request: NextRequest) {
     const url = new URL(request.url)
     const status = url.searchParams.get('status')
 
+    // Validate status parameter
+    const allowedStatuses = ['PENDING', 'ACCEPTED', 'CANCELLED', 'DELIVERED', 'SHIPPED']
+    if (status && !allowedStatuses.includes(status)) {
+      return NextResponse.json(
+        { error: 'Yanlış status parametri' },
+        { status: 400 }
+      )
+    }
+
     const where = status ? { status } : {}
 
     const orders = await db.order.findMany({
@@ -25,7 +34,14 @@ export async function GET(request: NextRequest) {
             phoneNumbers: true
           }
         },
-        approvedBy: {  // ADD THIS
+        approvedBy: {
+          select: {
+            id: true,
+            username: true,
+            name: true
+          }
+        },
+        cancelledBy: {
           select: {
             id: true,
             username: true,

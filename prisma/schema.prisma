@@ -29,7 +29,8 @@ model User {
   // Relations
   phoneNumbers     PhoneNumber[]
   orders          Order[]
-  approvedOrders  Order[]       @relation("OrderApprovals") // ADD THIS
+  approvedOrders  Order[]       @relation("OrderApprovals")
+  cancelledOrders Order[]       @relation("OrderCancellations")
   wishlist        WishlistItem[]
   cartItems       CartItem[]
 
@@ -140,23 +141,27 @@ model Banner {
   @@map("banners")
 }
 
-// Order model for purchase tracking
 model Order {
   id        String      @id @default(cuid())
   userId    String
   status    OrderStatus @default(PENDING)
-  orderType OrderType   @default(INTERNAL) // ADD THIS LINE
+  orderType OrderType   @default(INTERNAL)
   total     Float
   
-  approvedById   String?   // Admin who approved the order
-  approvedAt     DateTime? // When it was approved
-
+  approvedById   String?   
+  approvedAt     DateTime? 
+  
+  cancelledById     String?   // Who cancelled the order
+  cancelledAt       DateTime? // When it was cancelled  
+  cancellationReason String? // Why it was cancelled
+  
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
   // Relations
   user        User        @relation(fields: [userId], references: [id])
   approvedBy  User?       @relation("OrderApprovals", fields: [approvedById], references: [id])
+  cancelledBy User?       @relation("OrderCancellations", fields: [cancelledById], references: [id]) // ADD THIS
   items       OrderItem[]
   @@map("orders")
 }

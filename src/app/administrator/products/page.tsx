@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { AdminProtection } from '@/components/AdminProtection'
 import { Badge } from '@/components/ui/badge'
 import {
     DropdownMenu,
@@ -49,6 +50,7 @@ import {
     User,
     LogOut,
     X,
+    Users,
     Upload,
     Clock,
     PackageOpen,
@@ -136,6 +138,7 @@ function AdminProductsContent() {
     const [products, setProducts] = useState<Product[]>([])
     const [categories, setCategories] = useState<Category[]>([])
     const [allCategories, setAllCategories] = useState<Category[]>([])
+    const [loggedInUser, setLoggedInUser] = useState<LoggedInUser | null>(null)
     const [filterCategories, setFilterCategories] = useState<Category[]>([])
     const [loading, setLoading] = useState(true)
     const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -160,7 +163,7 @@ function AdminProductsContent() {
     // NEW STATE VARIABLES FOR STAGED DELETION
     const [imagesMarkedForDeletion, setImagesMarkedForDeletion] = useState<Set<string>>(new Set());
     const [originalExistingImages, setOriginalExistingImages] = useState<ProductImage[]>([]);
-    
+
     const [searchTerm, setSearchTerm] = useState('')
     const [hasDiscount, setHasDiscount] = useState(false);
     const [discountedPrice, setDiscountedPrice] = useState('');
@@ -620,7 +623,7 @@ function AdminProductsContent() {
         setHasDiscount((product as any).hasDiscount || false);
         setDiscountedPrice((product as any).discountedPrice?.toString() || '');
         setIsDialogOpen(true);
-        
+
         // Find the product's current category
         const currentCategory = allCategories.find(cat => cat.id === product.categoryId)
         // Check if it's a subcategory by seeing if it has a parentId
@@ -640,7 +643,7 @@ function AdminProductsContent() {
         setExistingImages(product.images || [])
         setOriginalExistingImages(product.images || [])
         setImagesMarkedForDeletion(new Set());
-        
+
         setImagePreviews([])
         setSelectedImages([])
     }
@@ -663,7 +666,7 @@ function AdminProductsContent() {
         // NEW: Restore original images and clear staged deletions
         setExistingImages(originalExistingImages)
         setImagesMarkedForDeletion(new Set());
-        
+
         setHasDiscount(false)
         setDiscountedPrice('')
     }
@@ -858,26 +861,105 @@ function AdminProductsContent() {
             <header className="bg-white shadow-sm border-b relative z-50">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between items-center h-16">
-                        {/* Logo */}
+                        {/* Logo and Private Admin text */}
                         <div className="flex items-center">
-                            <h1 className="text-2xl font-bold text-gray-900">Private Admin</h1>
+                            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Private Admin</h1>
                         </div>
-                        {/* Desktop Navigation */}
+
+                        {/* Desktop Navigation - Grouped as requested */}
                         <nav className="hidden lg:flex space-x-8">
-                            {navigationItems.map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={`font-medium transition-colors duration-200 ${item.href === '/administrator/products'
-                                        ? 'text-blue-600 hover:text-blue-700'
-                                        : 'text-gray-900 hover:text-blue-600'
-                                        }`}
-                                >
-                                    {item.label}
-                                </Link>
-                            ))}
+                            {/* İdarəetmə dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        İdarəetmə
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator">
+                                            <LayoutDashboard className="h-4 w-4 mr-2" />
+                                            İdarə paneli
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/products">
+                                            <Package className="h-4 w-4 mr-2" />
+                                            Məhsullar
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/categories">
+                                            <FolderTree className="h-4 w-4 mr-2" />
+                                            Kateqoriyalar
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/banners">
+                                            <ImageIcon className="h-4 w-4 mr-2" />
+                                            Bannerlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Sifarişlər dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        Sifarişlər
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/pending-orders">
+                                            <Clock className="h-4 w-4 mr-2" />
+                                            Gözləyən sifarişlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/orders">
+                                            <PackageOpen className="h-4 w-4 mr-2" />
+                                            Bütün sifarişlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* İstifadəçilər dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="font-medium text-gray-900 hover:text-blue-600">
+                                        İstifadəçilər
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="center">
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/users">
+                                            <Users className="h-4 w-4 mr-2" />
+                                            Bütün istifadəçilər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/administrator/pending-users">
+                                            <ListTodo className="h-4 w-4 mr-2" />
+                                            Qeydiyyatda gözləyənlər
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Mağazaya bax link */}
+                            <Link
+                                href="/marketplace"
+                                className="font-medium text-gray-900 hover:text-blue-600 flex items-center"
+                            >
+                                <Store className="h-4 w-4 mr-1" />
+                                Mağazaya bax
+                            </Link>
                         </nav>
-                        {/* Right side */}
+
+                        {/* Right side - Profile button */}
                         <div className="flex items-center space-x-4">
                             {/* Profile dropdown */}
                             <DropdownMenu>
@@ -885,7 +967,7 @@ function AdminProductsContent() {
                                     <Button variant="ghost" size="sm">
                                         <Avatar className="h-8 w-8">
                                             <AvatarFallback>
-                                                {user?.name?.charAt(0) || user?.username?.charAt(0) || 'A'}
+                                                {loggedInUser?.name?.charAt(0) || loggedInUser?.username?.charAt(0) || 'A'}
                                             </AvatarFallback>
                                         </Avatar>
                                     </Button>
@@ -903,6 +985,7 @@ function AdminProductsContent() {
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
+
                             {/* Mobile menu button */}
                             <Button
                                 variant="ghost"
@@ -921,23 +1004,28 @@ function AdminProductsContent() {
                         </div>
                     </div>
                 </div>
-                {/* Mobile Navigation Menu */}
+
+                {/* Mobile Navigation Menu - Updated to match the new structure */}
                 <div className={`lg:hidden transition-all duration-300 ease-in-out ${mobileMenuOpen
                     ? 'max-h-screen opacity-100 visible'
                     : 'max-h-0 opacity-0 invisible overflow-hidden'
                     }`}>
                     <div className="px-4 py-4 space-y-2 bg-white border-t border-gray-100 shadow-lg">
-                        {navigationItems.map((item, index) => {
+                        {/* Mobile menu items organized by category */}
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">İdarəetmə</div>
+                        {[
+                            { href: '/administrator', label: 'İdarə paneli', icon: LayoutDashboard },
+                            { href: '/administrator/products', label: 'Məhsullar', icon: Package },
+                            { href: '/administrator/categories', label: 'Kateqoriyalar', icon: FolderTree },
+                            { href: '/administrator/banners', label: 'Bannerlər', icon: ImageIcon },
+                        ].map((item, index) => {
                             const IconComponent = item.icon
                             return (
                                 <Link
                                     key={item.href}
                                     href={item.href}
                                     onClick={handleMobileNavClick}
-                                    className={`flex items-center px-4 py-3 rounded-lg font-medium transition-all duration-200 transform hover:scale-105 ${item.href === '/administrator/products'
-                                        ? 'text-blue-600 bg-blue-50 border border-blue-200'
-                                        : 'text-gray-900 hover:text-blue-600 hover:bg-gray-50'
-                                        }`}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
                                     style={{
                                         animationDelay: `${index * 50}ms`,
                                         animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
@@ -948,6 +1036,63 @@ function AdminProductsContent() {
                                 </Link>
                             )
                         })}
+
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">Sifarişlər</div>
+                        {[
+                            { href: '/administrator/pending-orders', label: 'Gözləyən sifarişlər', icon: Clock },
+                            { href: '/administrator/orders', label: 'Bütün sifarişlər', icon: PackageOpen },
+                        ].map((item, index) => {
+                            const IconComponent = item.icon
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={handleMobileNavClick}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
+                                    style={{
+                                        animationDelay: `${index * 50}ms`,
+                                        animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
+                                    }}
+                                >
+                                    <IconComponent className="h-5 w-5 mr-3" />
+                                    {item.label}
+                                </Link>
+                            )
+                        })}
+
+                        <div className="px-3 py-2 text-sm font-semibold text-gray-500">İstifadəçilər</div>
+                        {[
+                            { href: '/administrator/users', label: 'Bütün istifadəçilər', icon: Users },
+                            { href: '/administrator/pending-users', label: 'Qeydiyyatda gözləyənlər', icon: ListTodo },
+                        ].map((item, index) => {
+                            const IconComponent = item.icon
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={handleMobileNavClick}
+                                    className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50 ml-3"
+                                    style={{
+                                        animationDelay: `${index * 50}ms`,
+                                        animation: mobileMenuOpen ? 'slideInFromRight 0.3s ease-out forwards' : 'none'
+                                    }}
+                                >
+                                    <IconComponent className="h-5 w-5 mr-3" />
+                                    {item.label}
+                                </Link>
+                            )
+                        })}
+
+                        <div className="border-t border-gray-200 my-2"></div>
+
+                        <Link
+                            href="/marketplace"
+                            onClick={handleMobileNavClick}
+                            className="flex items-center px-6 py-3 rounded-lg font-medium text-gray-900 hover:text-blue-600 hover:bg-gray-50"
+                        >
+                            <Store className="h-5 w-5 mr-3" />
+                            Mağazaya bax
+                        </Link>
                     </div>
                 </div>
             </header>
@@ -1039,7 +1184,7 @@ function AdminProductsContent() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="true">✅ Stokda var</SelectItem>
-                                        <SelectItem value="false">❌ Stokda yox</SelectItem>
+                                        <SelectItem value="false">❌ Stokda yoxdur</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -1405,7 +1550,7 @@ function AdminProductsContent() {
                     </DropdownMenu>
                     {/* Active Filters Display */}
                     {isFilterActive && (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-2 overflow-x-auto py-1">
                             {selectedCategory && (
                                 <Badge variant="secondary" className="flex items-center">
                                     Kateqoriya: {getCategoryDisplayName(filterCategories.find(c => c.id === selectedCategory))}
@@ -1463,38 +1608,38 @@ function AdminProductsContent() {
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6 mb-8">
                             {currentProducts.map((product) => (
-                                <Card key={product.id} className="hover:shadow-lg transition-shadow">
-                                    <CardHeader className="p-4">
-                                        <div className="aspect-square bg-gray-100 rounded-lg mb-4 flex items-center justify-center">
+                                <Card key={product.id} className="hover:shadow-lg transition-shadow flex flex-col h-full">
+                                    <CardHeader className="p-3 sm:p-4 pb-2 flex-grow-0">
+                                        <div className="aspect-square bg-gray-100 rounded-lg mb-3 sm:mb-4 flex items-center justify-center overflow-hidden">
                                             {product.imageUrl ? (
                                                 <img
                                                     src={product.imageUrl}
                                                     alt={product.name}
-                                                    className="w-full h-full object-cover rounded-lg"
+                                                    className="w-full h-full object-cover"
                                                 />
                                             ) : (
-                                                <Package className="h-12 w-12 text-gray-400" />
+                                                <Package className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
                                             )}
                                         </div>
-                                        <CardTitle className="text-lg">{product.name}</CardTitle>
-                                        <CardDescription>{product.category.name}</CardDescription>
+                                        <CardTitle className="text-base sm:text-lg line-clamp-2 h-12 sm:h-14 overflow-hidden">{product.name}</CardTitle>
+                                        <CardDescription className="line-clamp-1 text-xs sm:text-sm">{product.category.name}</CardDescription>
                                         {product.videoUrl && (
-                                            <div className="flex items-center mt-1 text-sm text-blue-600">
+                                            <div className="flex items-center mt-1 text-xs sm:text-sm text-blue-600">
                                                 <Video className="h-3 w-3 mr-1" />
                                                 Video mövcuddur
                                             </div>
                                         )}
                                     </CardHeader>
-                                    <CardContent className="p-4 pt-0">
-                                        <div className="flex items-center justify-between mb-4">
+                                    <CardContent className="p-3 sm:p-4 pt-0 flex flex-col flex-grow">
+                                        <div className="flex items-center justify-between mb-2 sm:mb-3 flex-grow-0">
                                             {product.hasDiscount && product.discountedPrice ? (
-                                                <div className="flex items-center space-x-2">
-                                                    <span className="text-xl font-semibold text-red-600">
+                                                <div className="flex flex-col space-y-1">
+                                                    <span className="text-base sm:text-lg font-semibold text-red-600">
                                                         {product.discountedPrice} ₼
                                                     </span>
-                                                    <span className="text-base text-gray-400 line-through">
+                                                    <span className="text-xs sm:text-sm text-gray-400 line-through">
                                                         {product.price} ₼
                                                     </span>
                                                     <span className="text-xs font-medium bg-red-500 text-white px-2 py-0.5 rounded-full">
@@ -1502,28 +1647,30 @@ function AdminProductsContent() {
                                                     </span>
                                                 </div>
                                             ) : (
-                                                <span className="text-xl font-semibold text-gray-900">
+                                                <span className="text-lg sm:text-xl font-semibold text-gray-900">
                                                     {product.price} ₼
                                                 </span>
                                             )}
                                         </div>
-                                        <div className="text-sm text-gray-600 mb-4">
-                                            Stok: {product.inStock ? 'Stokda var' : 'Stokda yox'}
+                                        <div className="text-xs sm:text-sm text-gray-600 mb-2 sm:mb-3 flex-grow-0">
+                                            Stok: {product.inStock ? 'Stokda var' : 'Stokda yoxdur'}
                                         </div>
-                                        <div className="flex space-x-2">
+                                        <div className="flex space-x-2 mt-auto pt-2 flex-grow-0">
                                             <Button
                                                 size="sm"
                                                 variant="outline"
                                                 onClick={() => openEditDialog(product)}
+                                                className="flex-1 h-8 sm:h-9"
                                             >
-                                                <Edit className="h-4 w-4" />
+                                                <Edit className="h-3 w-3 sm:h-4 sm:w-4" />
                                             </Button>
                                             <Button
                                                 size="sm"
                                                 variant="outline"
                                                 onClick={() => handleDeleteProduct(product.id)}
+                                                className="flex-1 h-8 sm:h-9"
                                             >
-                                                <Trash2 className="h-4 w-4" />
+                                                <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
                                             </Button>
                                         </div>
                                     </CardContent>
@@ -1536,12 +1683,13 @@ function AdminProductsContent() {
                                 <div className="text-sm text-gray-600">
                                     Cəmi {filteredProducts.length} məhsul - Səhifə {currentPage} / {totalPages}
                                 </div>
-                                <div className="flex items-center space-x-2">
+                                <div className="flex items-center space-x-1 sm:space-x-2 overflow-x-auto py-2 w-full sm:w-auto">
                                     <Button
                                         variant="outline"
                                         size="sm"
                                         onClick={() => paginate(1)}
                                         disabled={currentPage === 1}
+                                        className="flex-shrink-0"
                                     >
                                         <ChevronsLeft className="h-4 w-4" />
                                     </Button>
@@ -1550,6 +1698,7 @@ function AdminProductsContent() {
                                         size="sm"
                                         onClick={() => paginate(currentPage - 1)}
                                         disabled={currentPage === 1}
+                                        className="flex-shrink-0"
                                     >
                                         <ChevronLeft className="h-4 w-4 mr-1" />
                                         Əvvəlki
@@ -1572,7 +1721,7 @@ function AdminProductsContent() {
                                                     variant={currentPage === pageNum ? "default" : "outline"}
                                                     size="sm"
                                                     onClick={() => paginate(pageNum)}
-                                                    className="w-10 h-10 p-0"
+                                                    className="w-10 h-10 p-0 flex-shrink-0"
                                                 >
                                                     {pageNum}
                                                 </Button>
@@ -1584,6 +1733,7 @@ function AdminProductsContent() {
                                         size="sm"
                                         onClick={() => paginate(currentPage + 1)}
                                         disabled={currentPage === totalPages}
+                                        className="flex-shrink-0"
                                     >
                                         Növbəti
                                         <ChevronRight className="h-4 w-4 ml-1" />
@@ -1593,6 +1743,7 @@ function AdminProductsContent() {
                                         size="sm"
                                         onClick={() => paginate(totalPages)}
                                         disabled={currentPage === totalPages}
+                                        className="flex-shrink-0"
                                     >
                                         <ChevronsRight className="h-4 w-4" />
                                     </Button>
@@ -1620,12 +1771,14 @@ function AdminProductsContent() {
 
 export default function AdminProducts() {
     return (
-        <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
-            </div>
-        }>
-            <AdminProductsContent />
-        </Suspense>
+        <AdminProtection>
+            <Suspense fallback={
+                <div className="min-h-screen flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
+                </div>
+            }>
+                <AdminProductsContent />
+            </Suspense>
+        </AdminProtection>
     )
 }
